@@ -41,7 +41,6 @@ const usable = computed(() => info.value?.status === 'active')
 
 async function checkLink() {
   loading.value = true
-  error.value = ''
   if (!token.value) {
     info.value = { status: 'invalid', remaining: 0, max_uses: 0, expires_at: '' }
     loading.value = false
@@ -49,9 +48,8 @@ async function checkLink() {
   }
   try {
     info.value = await api.getInviteInfo(token.value)
-  } catch (e) {
+  } catch {
     info.value = { status: 'invalid', remaining: 0, max_uses: 0, expires_at: '' }
-    error.value = (e as ApiError).message
   } finally {
     loading.value = false
   }

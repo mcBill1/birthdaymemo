@@ -7,3 +7,11 @@ frontend/dist/
 
 /项目从0开始创建全平台通用的网页APP.md
 /CODING_RULES.md
+
+# 本地运行生成的运行时产物
+/config.json
+/birthdaymemo.exe
+/birthdaymemo.db
+/birthdaymemo.db-shm
+/birthdaymemo.db-wal
+/logs/
