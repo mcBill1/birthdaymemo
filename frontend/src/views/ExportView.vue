@@ -5,6 +5,7 @@ import type { PdfSetting, PdfRange, PdfRequest, PresetFont, CalendarMonthData, C
 import { ApiError } from '@/api/client'
 import { useI18nStore } from '@/stores/i18n'
 import { useToast } from '@/composables/useToast'
+import AppSelect from '@/components/AppSelect.vue'
 
 const i18n = useI18nStore()
 const t = i18n.t
@@ -113,6 +114,44 @@ const previewLoading = ref(false)
 const monthOptions = computed(() =>
   monthNames.value.map((name, i) => ({ value: i + 1, label: name })),
 )
+
+// 自定义下拉框选项（替代浏览器原生 select）
+const backgroundOptions = computed(() => [
+  { value: 'white', label: t('export.bgWhite') },
+  { value: 'solid', label: t('export.bgSolid') },
+  { value: 'gradient', label: t('export.bgGradient') },
+  { value: 'image', label: t('export.bgImage') },
+])
+const effectOptions = computed(() => [
+  { value: 'none', label: t('export.effectNone') },
+  { value: 'acrylic', label: t('export.effectAcrylic') },
+  { value: 'frosted', label: t('export.effectFrosted') },
+])
+const fontOptions = computed(() => [
+  { value: '_default', label: t('export.presetFontDefault') },
+  ...presetFonts.value.map((f) => ({ value: f.key, label: `${f.name} (${f.style})` })),
+  { value: '_custom', label: `${t('export.fontCustom')}...` },
+])
+function setBackgroundType(v: string | number) {
+  settings.value.background_type = String(v) as PdfSetting['background_type']
+}
+function setTableEffect(v: string | number) {
+  settings.value.table_effect = String(v) as PdfSetting['table_effect']
+}
+function setCellEffect(v: string | number) {
+  settings.value.cell_effect = String(v) as PdfSetting['cell_effect']
+}
+function setTitleFont(v: string | number) {
+  titleFontSel.value = String(v)
+  onFontSelChange('title')
+}
+function setTableFont(v: string | number) {
+  tableFontSel.value = String(v)
+  onFontSelChange('table')
+}
+function setRangeMonth(v: string | number) {
+  rangeMonth.value = Number(v)
+}
 
 const currentRange = computed<PdfRange>(() => {
   if (rangeType.value === 'year') return { type: 'year' }
@@ -863,12 +902,11 @@ function capitalize(s: string): string {
         <!-- 背景 -->
         <div class="section-block">
           <h3 class="section-title">{{ t('export.background') }}</h3>
-          <select v-model="settings.background_type" class="txt-input">
-            <option value="white">{{ t('export.bgWhite') }}</option>
-            <option value="solid">{{ t('export.bgSolid') }}</option>
-            <option value="gradient">{{ t('export.bgGradient') }}</option>
-            <option value="image">{{ t('export.bgImage') }}</option>
-          </select>
+          <AppSelect
+            :model-value="settings.background_type"
+            :options="backgroundOptions"
+            @update:model-value="setBackgroundType"
+          />
 
           <div v-if="settings.background_type === 'solid'" class="col mt-8">
             <label class="lbl">{{ t('export.bgSolid') }}</label>
@@ -944,11 +982,11 @@ function capitalize(s: string): string {
         <div class="section-block">
           <h3 class="section-title">{{ t('export.tableEffectOuter') }}</h3>
           <div class="col gap-6">
-            <select v-model="settings.table_effect" class="txt-input">
-              <option value="none">{{ t('export.effectNone') }}</option>
-              <option value="acrylic">{{ t('export.effectAcrylic') }}</option>
-              <option value="frosted">{{ t('export.effectFrosted') }}</option>
-            </select>
+            <AppSelect
+              :model-value="settings.table_effect"
+              :options="effectOptions"
+              @update:model-value="setTableEffect"
+            />
             <div class="col">
               <label class="lbl">{{ t('export.opacity') }}: {{ settings.table_opacity }}%</label>
               <input v-model.number="settings.table_opacity" type="range" min="0" max="100" />
@@ -1000,11 +1038,11 @@ function capitalize(s: string): string {
         <div class="section-block">
           <h3 class="section-title">{{ t('export.tableEffectCell') }}</h3>
           <div class="col gap-6">
-            <select v-model="settings.cell_effect" class="txt-input">
-              <option value="none">{{ t('export.effectNone') }}</option>
-              <option value="acrylic">{{ t('export.effectAcrylic') }}</option>
-              <option value="frosted">{{ t('export.effectFrosted') }}</option>
-            </select>
+            <AppSelect
+              :model-value="settings.cell_effect"
+              :options="effectOptions"
+              @update:model-value="setCellEffect"
+            />
             <div class="col">
               <label class="lbl">{{ t('export.cellOpacity') }}: {{ settings.cell_opacity }}%</label>
               <input v-model.number="settings.cell_opacity" type="range" min="0" max="100" />
@@ -1078,11 +1116,11 @@ function capitalize(s: string): string {
           <div class="col gap-6 mt-8">
             <div class="col">
               <label class="lbl">{{ t('export.titleFont') }}</label>
-              <select v-model="titleFontSel" class="txt-input" @change="onFontSelChange('title')">
-                <option value="_default">{{ t('export.presetFontDefault') }}</option>
-                <option v-for="f in presetFonts" :key="f.key" :value="f.key">{{ f.name }} ({{ f.style }})</option>
-                <option value="_custom">{{ t('export.fontCustom') }}...</option>
-              </select>
+              <AppSelect
+                :model-value="titleFontSel"
+                :options="fontOptions"
+                @update:model-value="setTitleFont"
+              />
               <div v-if="titleFontSel === '_custom'" class="row gap-8 mt-8">
                 <label class="upload-btn">{{ t('common.upload') }}
                   <input type="file" accept=".ttf,.otf,.ttc" @change="onCustomFontUpload('title', $event)" hidden />
@@ -1092,11 +1130,11 @@ function capitalize(s: string): string {
             </div>
             <div class="col">
               <label class="lbl">{{ t('export.tableFont') }}</label>
-              <select v-model="tableFontSel" class="txt-input" @change="onFontSelChange('table')">
-                <option value="_default">{{ t('export.presetFontDefault') }}</option>
-                <option v-for="f in presetFonts" :key="f.key" :value="f.key">{{ f.name }} ({{ f.style }})</option>
-                <option value="_custom">{{ t('export.fontCustom') }}...</option>
-              </select>
+              <AppSelect
+                :model-value="tableFontSel"
+                :options="fontOptions"
+                @update:model-value="setTableFont"
+              />
               <div v-if="tableFontSel === '_custom'" class="row gap-8 mt-8">
                 <label class="upload-btn">{{ t('common.upload') }}
                   <input type="file" accept=".ttf,.otf,.ttc" @change="onCustomFontUpload('table', $event)" hidden />
@@ -1121,9 +1159,7 @@ function capitalize(s: string): string {
             </label>
           </div>
           <div v-if="rangeType === 'month'" class="row gap-8">
-            <select v-model.number="rangeMonth" class="txt-input">
-              <option v-for="opt in monthOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-            </select>
+            <AppSelect :model-value="rangeMonth" :options="monthOptions" @update:model-value="setRangeMonth" />
           </div>
         </div>
 

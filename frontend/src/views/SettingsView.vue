@@ -9,6 +9,7 @@ import { useThemeStore } from '@/stores/theme'
 import { THEME_COLORS, DEFAULT_THEME_COLOR } from '@/stores/themes'
 import { useToast } from '@/composables/useToast'
 import AboutSection from '@/components/AboutSection.vue'
+import AppSelect from '@/components/AppSelect.vue'
 
 const auth = useAuthStore()
 const i18n = useI18nStore()
@@ -167,6 +168,47 @@ const confirmBtnLabel = computed(() => {
   return t('email.requestConfirm')
 })
 
+// 自定义下拉框的选项集合（替代浏览器原生 select）
+const monthOptions = computed(() => [
+  { value: 0, label: '--' },
+  ...monthList.map((m) => ({ value: m, label: String(m) })),
+])
+const dayOptions = computed(() => [
+  { value: 0, label: '--' },
+  ...dayListForMonth().map((d) => ({ value: d, label: String(d) })),
+])
+const hourOptions = computed(() => hours.map((h) => ({ value: h, label: `${h}:00` })))
+const subModeOptions = computed(() => [
+  { value: 'weekly', label: t('settings.weeklyDay') },
+  { value: 'monthly', label: t('settings.monthlyDay') },
+])
+const weekDayOptions = computed(() => dayNames.value.map((name, index) => ({ value: index, label: name })))
+const monthlyDayOptions = computed(() => monthlyDays.map((d) => ({ value: d, label: String(d) })))
+const languageOptions = computed(() => availableLanguages.value.map((l) => ({ value: l.code, label: l.name })))
+
+function setSelfMonth(v: string | number) {
+  selfBirthMonth.value = Number(v)
+  onSelfMonthChange()
+}
+function setSelfDay(v: string | number) {
+  selfBirthDay.value = Number(v)
+}
+function setRemindHour(v: string | number) {
+  if (reminder.value) reminder.value.remind_hour = Number(v)
+}
+function setSubMode(v: string | number) {
+  if (reminder.value) reminder.value.sub_mode = String(v) as 'weekly' | 'monthly'
+}
+function setWeekDay(v: string | number) {
+  if (reminder.value) reminder.value.weekly_day = Number(v)
+}
+function setMonthlyDay(v: string | number) {
+  if (reminder.value) reminder.value.monthly_day = Number(v)
+}
+function setLanguage(v: string | number) {
+  language.value = String(v)
+}
+
 async function load() {
   loading.value = true
   try {
@@ -291,17 +333,11 @@ async function save() {
           </div>
           <div class="col grow">
             <label>{{ t('birthday.month') }}</label>
-            <select v-model.number="selfBirthMonth" @change="onSelfMonthChange">
-              <option :value="0">--</option>
-              <option v-for="m in monthList" :key="m" :value="m">{{ m }}</option>
-            </select>
+            <AppSelect :model-value="selfBirthMonth" :options="monthOptions" @update:model-value="setSelfMonth" />
           </div>
           <div class="col grow">
             <label>{{ t('birthday.day') }}</label>
-            <select v-model.number="selfBirthDay">
-              <option :value="0">--</option>
-              <option v-for="d in dayListForMonth()" :key="d" :value="d">{{ d }}</option>
-            </select>
+            <AppSelect :model-value="selfBirthDay" :options="dayOptions" @update:model-value="setSelfDay" />
           </div>
           <button type="button" class="self-clear-btn" @click="clearSelfBirthday">
             {{ t('common.reset') }}
@@ -339,9 +375,7 @@ async function save() {
             </div>
             <div class="col grow">
               <label>{{ t('settings.remindTime') }}</label>
-              <select v-model.number="reminder.remind_hour">
-                <option v-for="h in hours" :key="h" :value="h">{{ h }}:00</option>
-              </select>
+              <AppSelect :model-value="reminder.remind_hour" :options="hourOptions" @update:model-value="setRemindHour" />
             </div>
           </div>
 
@@ -350,28 +384,19 @@ async function save() {
             <div class="row gap-16">
               <div class="col grow">
                 <label>{{ t('settings.reminderMode') }}</label>
-                <select v-model="reminder.sub_mode">
-                  <option value="weekly">{{ t('settings.weeklyDay') }}</option>
-                  <option value="monthly">{{ t('settings.monthlyDay') }}</option>
-                </select>
+                <AppSelect :model-value="reminder.sub_mode" :options="subModeOptions" @update:model-value="setSubMode" />
               </div>
               <div v-if="reminder.sub_mode === 'weekly'" class="col grow">
                 <label>{{ t('settings.weeklyDay') }}</label>
-                <select v-model.number="reminder.weekly_day">
-                  <option v-for="(dn, i) in dayNames" :key="i" :value="i">{{ dn }}</option>
-                </select>
+                <AppSelect :model-value="reminder.weekly_day" :options="weekDayOptions" @update:model-value="setWeekDay" />
               </div>
               <div v-else class="col grow">
                 <label>{{ t('settings.monthlyDay') }}</label>
-                <select v-model.number="reminder.monthly_day">
-                  <option v-for="d in monthlyDays" :key="d" :value="d">{{ d }}</option>
-                </select>
+                <AppSelect :model-value="reminder.monthly_day" :options="monthlyDayOptions" @update:model-value="setMonthlyDay" />
               </div>
               <div class="col grow">
                 <label>{{ t('settings.remindTime') }}</label>
-                <select v-model.number="reminder.remind_hour">
-                  <option v-for="h in hours" :key="h" :value="h">{{ h }}:00</option>
-                </select>
+                <AppSelect :model-value="reminder.remind_hour" :options="hourOptions" @update:model-value="setRemindHour" />
               </div>
             </div>
           </div>
@@ -418,9 +443,7 @@ async function save() {
 
         <div class="col mt-8">
           <label>{{ t('settings.language') }}</label>
-          <select v-model="language">
-            <option v-for="l in availableLanguages" :key="l.code" :value="l.code">{{ l.name }}</option>
-          </select>
+          <AppSelect :model-value="language" :options="languageOptions" @update:model-value="setLanguage" />
           <span class="hint">{{ t('settings.languageHint') }}</span>
         </div>
 

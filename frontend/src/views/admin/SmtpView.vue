@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import * as api from '@/api'
 import type { SmtpSetting } from '@/api/types'
 import { ApiError } from '@/api/client'
 import { useI18nStore } from '@/stores/i18n'
 import { useToast } from '@/composables/useToast'
+import AppSelect from '@/components/AppSelect.vue'
 
 const i18n = useI18nStore()
 const t = i18n.t
@@ -25,6 +26,10 @@ const saving = ref(false)
 const testing = ref(false)
 
 const encryptions: SmtpSetting['encryption'][] = ['none', 'tls', 'starttls']
+const encryptionOptions = computed(() => encryptions.map((enc) => ({ value: enc, label: enc })))
+function setEncryption(v: string | number) {
+  form.value.encryption = String(v) as SmtpSetting['encryption']
+}
 
 async function load() {
   loading.value = true
@@ -94,9 +99,7 @@ async function test() {
         </div>
         <div class="col grow">
           <label>{{ t('admin.smtpEncryption') }}</label>
-          <select v-model="form.encryption">
-            <option v-for="enc in encryptions" :key="enc" :value="enc">{{ enc }}</option>
-          </select>
+          <AppSelect :model-value="form.encryption" :options="encryptionOptions" @update:model-value="setEncryption" />
         </div>
       </div>
 

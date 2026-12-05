@@ -7,6 +7,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useI18nStore } from '@/stores/i18n'
 import { useToast } from '@/composables/useToast'
 import { showConfirm } from '@/composables/useConfirm'
+import AppSelect from '@/components/AppSelect.vue'
 
 const auth = useAuthStore()
 const i18n = useI18nStore()
@@ -132,6 +133,24 @@ async function remove(u: User, e: MouseEvent) {
 }
 
 // ---- 邀请链接操作 ----
+
+// 自定义下拉框选项
+const presetOptions = computed(() => [
+  { value: '1h', label: `1 ${t('admin.unitHour')}` },
+  { value: '24h', label: `24 ${t('admin.unitHour')}` },
+  { value: 'custom', label: t('admin.custom') },
+])
+const unitOptions = computed(() => [
+  { value: 'minute', label: t('admin.unitMinute') },
+  { value: 'hour', label: t('admin.unitHour') },
+  { value: 'day', label: t('admin.unitDay') },
+])
+function setPreset(v: string | number) {
+  inviteForm.value.preset = String(v) as '1h' | '24h' | 'custom'
+}
+function setUnit(v: string | number) {
+  inviteForm.value.unit = String(v) as InviteDurationUnit
+}
 
 function openInvite() {
   inviteForm.value = { preset: '24h', value: 7, unit: 'day', maxUses: 1 }
@@ -377,20 +396,12 @@ function formatTime(s: string): string {
 
         <div class="col mt-16">
           <label>{{ t('admin.inviteDuration') }}</label>
-          <select v-model="inviteForm.preset">
-            <option value="1h">1 {{ t('admin.unitHour') }}</option>
-            <option value="24h">24 {{ t('admin.unitHour') }}</option>
-            <option value="custom">{{ t('admin.custom') }}</option>
-          </select>
+          <AppSelect :model-value="inviteForm.preset" :options="presetOptions" @update:model-value="setPreset" />
         </div>
 
         <div v-if="inviteForm.preset === 'custom'" class="row gap-8 mt-16">
           <input v-model.number="inviteForm.value" type="number" min="1" class="num-input" />
-          <select v-model="inviteForm.unit" class="unit-select">
-            <option value="minute">{{ t('admin.unitMinute') }}</option>
-            <option value="hour">{{ t('admin.unitHour') }}</option>
-            <option value="day">{{ t('admin.unitDay') }}</option>
-          </select>
+          <AppSelect :model-value="inviteForm.unit" :options="unitOptions" @update:model-value="setUnit" />
         </div>
 
         <div class="col mt-16">

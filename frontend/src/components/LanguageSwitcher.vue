@@ -1,16 +1,19 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18nStore, LANGUAGE_STORAGE_KEY } from '@/stores/i18n'
+import AppSelect from '@/components/AppSelect.vue'
 
 const i18n = useI18nStore()
-const t = i18n.t
 
-async function onChange(event: Event) {
-  const code = (event.target as HTMLSelectElement).value
-  if (!code || code === i18n.lang) return
-  await i18n.load(code)
+const langOptions = computed(() => i18n.available.map((l) => ({ value: l.code, label: l.name })))
+
+async function onChange(code: string | number) {
+  const next = String(code)
+  if (!next || next === i18n.lang) return
+  await i18n.load(next)
   // 未登录时没有用户配置可写，先在本地记住选择
   try {
-    localStorage.setItem(LANGUAGE_STORAGE_KEY, code)
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, next)
   } catch {
     // 隐私模式下 localStorage 可能不可用，忽略即可
   }
@@ -19,14 +22,15 @@ async function onChange(event: Event) {
 
 <template>
   <div class="lang-switcher">
-    <select
-      :value="i18n.lang"
-      :aria-label="t('settings.language')"
-      :title="t('settings.language')"
+    <span class="lang-label">Language</span>
+    <AppSelect
+      :model-value="i18n.lang"
+      :options="langOptions"
+      size="sm"
+      align="right"
+      trigger-class="lang-trigger"
       @change="onChange"
-    >
-      <option v-for="l in i18n.available" :key="l.code" :value="l.code">{{ l.name }}</option>
-    </select>
+    />
   </div>
 </template>
 
@@ -36,14 +40,24 @@ async function onChange(event: Event) {
   top: 14px;
   right: 14px;
   z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
-.lang-switcher select {
-  padding: 4px 8px;
+.lang-label {
   font-size: 13px;
-  border-radius: var(--radius-sm);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  background: rgba(255, 255, 255, 0.9);
-  color: #333;
-  cursor: pointer;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.95);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  letter-spacing: 0.02em;
+}
+.lang-switcher :deep(.app-select) {
+  width: 128px;
+}
+.lang-switcher :deep(.lang-trigger) {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(255, 255, 255, 0.55);
+  color: #1f2430;
+  min-width: 96px;
 }
 </style>

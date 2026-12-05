@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import * as api from '@/api'
 import type { SystemConfig } from '@/api/types'
 import { ApiError } from '@/api/client'
 import { useI18nStore } from '@/stores/i18n'
 import { useToast } from '@/composables/useToast'
+import AppSelect from '@/components/AppSelect.vue'
 
 const i18n = useI18nStore()
 const t = i18n.t
@@ -16,6 +17,15 @@ const saving = ref(false)
 const needRestart = ref(false)
 
 const addresses = ['0.0.0.0', '127.0.0.1', '::', '::1']
+const addressOptions = computed(() => addresses.map((a) => ({ value: a, label: a })))
+const languageOptions = computed(() => i18n.available.map((l) => ({ value: l.code, label: l.name })))
+
+function setAddress(v: string | number) {
+  if (config.value) config.value.listen_address = String(v)
+}
+function setLanguage(v: string | number) {
+  if (config.value) config.value.language = String(v)
+}
 
 async function load() {
   loading.value = true
@@ -54,17 +64,13 @@ async function save() {
     <div v-else-if="config" class="card mt-16 form-card">
       <div class="col mt-8">
         <label>{{ t('settings.language') }}</label>
-        <select v-model="config.language">
-          <option v-for="l in i18n.available" :key="l.code" :value="l.code">{{ l.name }}</option>
-        </select>
+        <AppSelect :model-value="config.language" :options="languageOptions" @update:model-value="setLanguage" />
         <span class="hint">{{ t('settings.languageHint') }}</span>
       </div>
 
       <div class="col mt-16">
         <label>{{ t('admin.listenAddress') }}</label>
-        <select v-model="config.listen_address">
-          <option v-for="a in addresses" :key="a" :value="a">{{ a }}</option>
-        </select>
+        <AppSelect :model-value="config.listen_address" :options="addressOptions" @update:model-value="setAddress" />
       </div>
 
       <div class="col mt-16">
