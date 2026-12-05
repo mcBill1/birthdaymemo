@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import * as api from '@/api'
 import type { CaptchaData } from '@/api/types'
@@ -22,6 +22,8 @@ const form = ref({ username: '', password: '', captchaCode: '' })
 const captcha = ref<CaptchaData | null>(null)
 const showCaptcha = ref(false)
 const error = ref('')
+// 通过邀请链接注册成功后跳回登录页，给出一次成功提示
+const justRegistered = computed(() => route.query.registered === '1')
 
 async function refreshCaptcha() {
   try {
@@ -100,6 +102,7 @@ async function onSubmit() {
       <h1 class="login-title">{{ t('app.name') }}</h1>
       <h2 class="login-subtitle">{{ t('login.title') }}</h2>
 
+      <div v-if="justRegistered" class="notice-box">{{ t('register.success') }}</div>
       <div v-if="error" class="error-box">{{ error }}</div>
 
       <div class="col">
@@ -193,6 +196,15 @@ async function onSubmit() {
   background: rgba(231, 76, 60, 0.1);
   color: var(--color-danger);
   border: 1px solid var(--color-danger);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+.notice-box {
+  background: rgba(46, 204, 113, 0.12);
+  color: var(--color-success, #2ecc71);
+  border: 1px solid var(--color-success, #2ecc71);
   border-radius: var(--radius-sm);
   padding: 8px 12px;
   font-size: 13px;

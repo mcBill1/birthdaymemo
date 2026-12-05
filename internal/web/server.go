@@ -50,6 +50,8 @@ func (s *Server) Routes() http.Handler {
 		r.Get("/languages", s.handleLanguages)
 		r.Get("/i18n", s.handleI18n)
 		r.Get("/email/confirm", s.confirmEmail) // 邮箱确认链接（公开）
+		r.Get("/invite/{token}", s.getInviteInfo)
+		r.Post("/invite/{token}/register", s.registerViaInvite)
 
 		// 需认证接口
 		r.Group(func(r chi.Router) {
@@ -84,6 +86,9 @@ func (s *Server) Routes() http.Handler {
 				r.Post("/admin/users", s.createUser)
 				r.Delete("/admin/users/{id}", s.deleteUser)
 				r.Post("/admin/users/{id}/reset-password", s.resetUserPassword)
+				r.Get("/admin/invite-links", s.listInviteLinks)
+				r.Post("/admin/invite-links", s.createInviteLink)
+				r.Post("/admin/invite-links/{id}/revoke", s.revokeInviteLink)
 				r.Get("/admin/system-config", s.getSystemConfig)
 				r.Put("/admin/system-config", s.updateSystemConfig)
 				r.Get("/admin/smtp", s.getSmtp)

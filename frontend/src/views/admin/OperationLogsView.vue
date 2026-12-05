@@ -44,6 +44,9 @@ const actionOptions = computed<{ value: string; label: string }[]>(() => [
   { value: 'create_birthday', label: t('audit.actionCreateBirthday') },
   { value: 'delete_birthday', label: t('audit.actionDeleteBirthday') },
   { value: 'send_reminder_email', label: t('audit.actionSendReminderEmail') },
+  { value: 'create_invite_link', label: t('audit.actionCreateInviteLink') },
+  { value: 'revoke_invite_link', label: t('audit.actionRevokeInviteLink') },
+  { value: 'register_via_invite', label: t('audit.actionRegisterViaInvite') },
 ])
 
 // 用户名输入框（添加新用户名筛选）
@@ -181,6 +184,9 @@ const actionLabelMap: Record<string, string> = {
   create_birthday: 'audit.actionCreateBirthday',
   delete_birthday: 'audit.actionDeleteBirthday',
   send_reminder_email: 'audit.actionSendReminderEmail',
+  create_invite_link: 'audit.actionCreateInviteLink',
+  revoke_invite_link: 'audit.actionRevokeInviteLink',
+  register_via_invite: 'audit.actionRegisterViaInvite',
 }
 
 function actionLabel(action: string): string {

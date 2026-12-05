@@ -22,6 +22,9 @@ import type {
   EmailStatus,
   UpcomingBirthday,
   PdfPreviewData,
+  InviteLink,
+  InviteInfo,
+  InviteDurationUnit,
 } from './types'
 
 // --- 认证 ---
@@ -98,6 +101,18 @@ export const createUser = (username: string, password: string) =>
 export const deleteUser = (id: number) => del<void>(`/api/admin/users/${id}`)
 export const resetUserPassword = (id: number, password: string) =>
   post<void>(`/api/admin/users/${id}/reset-password`, { password })
+
+// --- 管理员：邀请链接 ---
+export const listInviteLinks = () => get<InviteLink[]>('/api/admin/invite-links')
+export const createInviteLink = (duration_value: number, duration_unit: InviteDurationUnit, max_uses: number) =>
+  post<InviteLink>('/api/admin/invite-links', { duration_value, duration_unit, max_uses })
+export const revokeInviteLink = (id: number) => post<InviteLink>(`/api/admin/invite-links/${id}/revoke`)
+
+// --- 邀请链接注册（公开） ---
+export const getInviteInfo = (token: string) =>
+  get<InviteInfo>(`/api/invite/${encodeURIComponent(token)}`)
+export const registerViaInvite = (token: string, username: string, password: string) =>
+  post<{ username: string }>(`/api/invite/${encodeURIComponent(token)}/register`, { username, password })
 
 // --- 管理员：系统配置 ---
 export const getSystemConfig = () => get<SystemConfig>('/api/admin/system-config')

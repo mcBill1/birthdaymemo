@@ -5,6 +5,41 @@ export interface ApiResponse<T = any> {
   data: T
 }
 
+// 邀请链接状态
+export type InviteStatus = 'active' | 'expired' | 'exhausted' | 'revoked' | 'invalid'
+
+// 通过邀请链接注册成功的用户
+export interface InviteUse {
+  username: string
+  ip: string
+  created_at: string
+}
+
+// 邀请链接（管理员视图）
+export interface InviteLink {
+  id: number
+  token: string
+  max_uses: number
+  used_count: number
+  remaining: number
+  status: InviteStatus
+  expires_at: string
+  revoked_at?: string
+  created_at: string
+  users: InviteUse[]
+}
+
+// 邀请链接校验结果（公开）
+export interface InviteInfo {
+  status: InviteStatus
+  remaining: number
+  max_uses: number
+  expires_at: string
+}
+
+// 邀请链接有效期单位
+export type InviteDurationUnit = 'minute' | 'hour' | 'day'
+
 // 用户
 export interface User {
   id: number
