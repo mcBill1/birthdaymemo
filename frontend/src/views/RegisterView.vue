@@ -6,6 +6,7 @@ import type { InviteInfo } from '@/api/types'
 import { ApiError } from '@/api/client'
 import { useI18nStore } from '@/stores/i18n'
 import ToastContainer from '@/components/ToastContainer.vue'
+import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -98,6 +99,7 @@ function backToLogin() {
 <template>
   <div class="login-page">
     <ToastContainer />
+    <LanguageSwitcher />
     <form v-if="usable" class="login-card card" @submit.prevent="onSubmit">
       <img class="login-logo" src="/logo512.png" :alt="t('app.name')" />
       <h1 class="login-title">{{ t('app.name') }}</h1>

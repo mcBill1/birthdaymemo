@@ -3,6 +3,17 @@ import { ref, computed } from 'vue'
 import * as api from '@/api'
 import type { Language } from '@/api/types'
 
+// 未登录用户（登录页 / 邀请注册页）选择的语言，登录后仍以账号设置为准
+export const LANGUAGE_STORAGE_KEY = 'bdm.language'
+
+export function rememberedLanguage(): string {
+  try {
+    return localStorage.getItem(LANGUAGE_STORAGE_KEY) || ''
+  } catch {
+    return ''
+  }
+}
+
 export const useI18nStore = defineStore('i18n', () => {
   const lang = ref<string>('en')
   const strings = ref<Record<string, string>>({})

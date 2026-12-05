@@ -9,6 +9,7 @@ import { useI18nStore } from '@/stores/i18n'
 import { useThemeStore } from '@/stores/theme'
 import { useToast } from '@/composables/useToast'
 import ToastContainer from '@/components/ToastContainer.vue'
+import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -97,6 +98,7 @@ async function onSubmit() {
 <template>
   <div class="login-page">
     <ToastContainer />
+    <LanguageSwitcher />
     <form class="login-card card" @submit.prevent="onSubmit">
       <img class="login-logo" src="/logo512.png" :alt="t('app.name')" />
       <h1 class="login-title">{{ t('app.name') }}</h1>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import * as api from '@/api'
 import type { Language, ReminderSetting, EmailStatus } from '@/api/types'
 import { ApiError } from '@/api/client'
@@ -24,6 +24,42 @@ const topbarRangeDays = ref(7)
 const availableLanguages = ref<Language[]>([])
 const loading = ref(false)
 const saving = ref(false)
+
+// 语言 / 主题 / 主题色在本页只做实时预览：离开页面回滚到已保存值，只有“保存”才落库
+const savedLanguage = ref('')
+const savedTheme = ref<'light' | 'dark'>('light')
+const savedThemeColor = ref(DEFAULT_THEME_COLOR)
+let settingsSaved = true
+
+function takeSnapshot() {
+  savedLanguage.value = i18n.lang
+  savedTheme.value = theme.theme
+  savedThemeColor.value = theme.themeColor
+  settingsSaved = true
+}
+
+watch([language, themeChoice, themeColorChoice], ([lang, mode, color]) => {
+  // load() 里回填表单值不算用户操作
+  if (loading.value) return
+  const langDiffers = !!lang && lang !== i18n.lang
+  const themeDiffers = mode !== theme.theme
+  const colorDiffers = color !== theme.themeColor
+  if (!langDiffers && !themeDiffers && !colorDiffers) return
+  settingsSaved = false
+  if (themeDiffers) theme.setTheme(mode)
+  if (colorDiffers) theme.setThemeColor(color)
+  if (langDiffers) void i18n.load(lang)
+})
+
+onBeforeUnmount(() => {
+  if (settingsSaved) return
+  // 未保存就离开：把预览撤回到已保存的配置
+  theme.setTheme(savedTheme.value)
+  theme.setThemeColor(savedThemeColor.value)
+  if (savedLanguage.value && i18n.lang !== savedLanguage.value) {
+    void i18n.load(savedLanguage.value)
+  }
+})
 
 // 任务3：本人生日
 const selfBirthYear = ref<number>(0)
@@ -161,7 +197,10 @@ async function load() {
   }
 }
 
-onMounted(load)
+onMounted(async () => {
+  await load()
+  takeSnapshot()
+})
 
 async function sendConfirm() {
   const addr = emailInput.value.trim()
@@ -186,8 +225,8 @@ async function sendConfirm() {
 
 // 选择主题色时立即预览（不写库）
 function previewThemeColor(code: string) {
+  // 只改选择，watcher 负责应用预览
   themeColorChoice.value = code
-  theme.setThemeColor(code)
 }
 
 async function save() {
@@ -218,6 +257,8 @@ async function save() {
       auth.user.topbar_range_days = topbarRangeDays.value
     }
     toast.success(t('settings.saved'))
+    settingsSaved = true
+    takeSnapshot()
   } catch (e) {
     toast.error((e as ApiError).message)
   } finally {

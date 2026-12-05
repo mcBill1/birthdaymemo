@@ -3,7 +3,7 @@ import { createPinia } from 'pinia'
 import App from './App.vue'
 import router from './router'
 import { useAuthStore } from './stores/auth'
-import { useI18nStore } from './stores/i18n'
+import { useI18nStore, rememberedLanguage } from './stores/i18n'
 import { useThemeStore } from './stores/theme'
 import { setUnauthorizedHandler } from './api/client'
 import './styles/main.css'
@@ -26,7 +26,8 @@ async function bootstrap() {
     await i18n.init(auth.user?.language || 'en')
     theme.init(auth.user?.theme || 'light', auth.user?.theme_color || 'blue')
   } else {
-    await i18n.init('en')
+    // 未登录时沿用上次在登录/注册页选过的语言（没有则英文）
+    await i18n.init(rememberedLanguage() || 'en')
     theme.init('light', 'blue')
   }
 
