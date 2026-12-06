@@ -1,6 +1,7 @@
 package reminder
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -17,15 +18,16 @@ import (
 
 // Scheduler 提醒调度器，每分钟检查一次是否到提醒时间。
 type Scheduler struct {
-	db     *gorm.DB
-	sender *email.Sender
-	stop   chan struct{}
-	wg     sync.WaitGroup
+	db      *gorm.DB
+	sender  *email.Sender
+	stop    chan struct{}
+	wg      sync.WaitGroup
+	sentMem map[string]bool // 本进程内已发送的 key，DB 写失败时的兜底（只由 tick goroutine 访问）
 }
 
 // NewScheduler 创建调度器。
 func NewScheduler(db *gorm.DB, sender *email.Sender) *Scheduler {
-	return &Scheduler{db: db, sender: sender, stop: make(chan struct{})}
+	return &Scheduler{db: db, sender: sender, stop: make(chan struct{}), sentMem: make(map[string]bool)}
 }
 
 // Start 启动调度器 goroutine。
@@ -127,8 +129,8 @@ func (s *Scheduler) processUser(u *models.User, now time.Time) {
 	}
 
 	// 去重：若该 SentKey 已发送过，则跳过
-	var sent models.ReminderSent
-	if err := s.db.Where("user_id = ? AND sent_key = ?", u.ID, key).First(&sent).Error; err == nil {
+	sent, err := s.alreadySent(u.ID, key)
+	if err != nil || sent {
 		return
 	}
 
@@ -138,7 +140,7 @@ func (s *Scheduler) processUser(u *models.User, now time.Time) {
 		return
 	}
 	// 标记已发送，避免重启后重复
-	s.db.Create(&models.ReminderSent{UserID: u.ID, SentKey: key})
+	s.markSent(u.ID, key)
 	logger.Info("reminder: sent %d birthday(s) to %s", len(entries), u.Email)
 	// 审计日志：记录提醒邮件发送
 	detail := u.Email
@@ -150,6 +152,33 @@ func (s *Scheduler) processUser(u *models.User, now time.Time) {
 		detail = fmt.Sprintf("%s → %s", u.Email, strings.Join(names, ", "))
 	}
 	audit.Log(s.db, u.ID, u.Username, "send_reminder_email", detail, "")
+}
+
+// alreadySent 判断该 SentKey 是否已发送。查询出错时返回 error，调用方必须放弃发送：
+// 把 DB 错误当成“没发过”会让提醒每分钟重复发送。
+func (s *Scheduler) alreadySent(userID uint, key string) (bool, error) {
+	if s.sentMem[fmt.Sprintf("%d|%s", userID, key)] {
+		return true, nil
+	}
+	var sent models.ReminderSent
+	err := s.db.Where("user_id = ? AND sent_key = ?", userID, key).First(&sent).Error
+	if err == nil {
+		return true, nil
+	}
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return false, nil
+	}
+	logger.Error("reminder: query sent key %s failed: %v", key, err)
+	return false, err
+}
+
+// markSent 记录已发送。DB 写失败也要记到内存里兜底，
+// 否则同一个进程会在此后的每一分钟重复发送同一封邮件。
+func (s *Scheduler) markSent(userID uint, key string) {
+	s.sentMem[fmt.Sprintf("%d|%s", userID, key)] = true
+	if err := s.db.Create(&models.ReminderSent{UserID: userID, SentKey: key}).Error; err != nil {
+		logger.Error("reminder: save sent key %s failed: %v", key, err)
+	}
 }
 
 // processSelfBirthday 任务4/7：本人生日提醒（独立于 EmailEnabled）
@@ -177,17 +206,18 @@ func (s *Scheduler) processSelfBirthday(u *models.User, rs *models.ReminderSetti
 			return
 		}
 		key := "st:" + today.Format("2006-01-02")
-		var sent models.ReminderSent
-		if err := s.db.Where("user_id = ? AND sent_key = ?", u.ID, key).First(&sent).Error; err == nil {
-			// 当日已发过
-		} else if err := s.sendSelfBirthdayEmail(u, next, 0, true); err != nil {
-			logger.Error("reminder: self-today send to %s failed: %v", u.Email, err)
-		} else {
-			s.db.Create(&models.ReminderSent{UserID: u.ID, SentKey: key})
-			logger.Info("reminder: self-today sent to %s", u.Email)
-			audit.Log(s.db, u.ID, u.Username, "send_reminder_email",
-				fmt.Sprintf("%s → self birthday today", u.Email), "")
+		if sent, err := s.alreadySent(u.ID, key); err != nil || sent {
+			// 当日已发过 / 查询失败（不能当成“没发过”，否则会每分钟重发）
+			return
 		}
+		if err := s.sendSelfBirthdayEmail(u, next, 0, true); err != nil {
+			logger.Error("reminder: self-today send to %s failed: %v", u.Email, err)
+			return
+		}
+		s.markSent(u.ID, key)
+		logger.Info("reminder: self-today sent to %s", u.Email)
+		audit.Log(s.db, u.ID, u.Username, "send_reminder_email",
+			fmt.Sprintf("%s → self birthday today", u.Email), "")
 		return
 	}
 
@@ -202,15 +232,14 @@ func (s *Scheduler) processSelfBirthday(u *models.User, rs *models.ReminderSetti
 		return
 	}
 	key := "sa:" + today.Format("2006-01-02")
-	var sent models.ReminderSent
-	if err := s.db.Where("user_id = ? AND sent_key = ?", u.ID, key).First(&sent).Error; err == nil {
+	if sent, err := s.alreadySent(u.ID, key); err != nil || sent {
 		return
 	}
 	if err := s.sendSelfBirthdayEmail(u, next, days, false); err != nil {
 		logger.Error("reminder: self-advance send to %s failed: %v", u.Email, err)
 		return
 	}
-	s.db.Create(&models.ReminderSent{UserID: u.ID, SentKey: key})
+	s.markSent(u.ID, key)
 	logger.Info("reminder: self-advance sent to %s (%d days)", u.Email, days)
 	audit.Log(s.db, u.ID, u.Username, "send_reminder_email",
 		fmt.Sprintf("%s → self birthday in %d days", u.Email, days), "")

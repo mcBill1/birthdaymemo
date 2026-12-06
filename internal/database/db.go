@@ -30,7 +30,7 @@ func Init() (*gorm.DB, error) {
 	// 让并发写入排队等待而不是直接失败（例如多人同时用邀请链接注册）。
 	dsn := path + "?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)"
 	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{
-		Logger: logger.Default.LogMode(logger.Silent),
+		Logger: logger.Default.LogMode(logger.Error),
 	})
 	if err != nil {
 		return nil, err
