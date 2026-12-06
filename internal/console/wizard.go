@@ -21,9 +21,14 @@ func New() *Reader {
 	return &Reader{r: bufio.NewReader(os.Stdin)}
 }
 
-// ReadLine 读取一行并去除空白
+// ReadLine 读取一行并去除空白。stdin 已关闭（EOF）时直接退出：
+// 否则空输入会让调用方的重试循环无限空转，刷爆 stdout/磁盘（曾因此写满 370GB）。
 func (rd *Reader) ReadLine() string {
-	line, _ := rd.r.ReadString('\n')
+	line, err := rd.r.ReadString('\n')
+	if err != nil && line == "" {
+		fmt.Println("\nstdin closed, cannot read input / 标准输入已关闭，无法读取输入")
+		os.Exit(1)
+	}
 	return strings.TrimSpace(line)
 }
 

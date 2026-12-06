@@ -2,8 +2,10 @@ package database
 
 import (
 	"encoding/json"
+	"log"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/glebarez/sqlite"
 	"github.com/mcbill1/birthdaymemo/internal/models"
@@ -30,7 +32,13 @@ func Init() (*gorm.DB, error) {
 	// 让并发写入排队等待而不是直接失败（例如多人同时用邀请链接注册）。
 	dsn := path + "?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)"
 	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{
-		Logger: logger.Default.LogMode(logger.Error),
+		// 只记录真正的错误；ErrRecordNotFound 是正常查询路径（如首次运行的 seed），不刷屏
+		Logger: logger.New(log.New(os.Stdout, "\r\n", log.LstdFlags), logger.Config{
+			SlowThreshold:             200 * time.Millisecond,
+			LogLevel:                  logger.Error,
+			IgnoreRecordNotFoundError: true,
+			Colorful:                  false,
+		}),
 	})
 	if err != nil {
 		return nil, err
