@@ -336,18 +336,20 @@ func (s *Scheduler) findDaysBefore(userID uint, now time.Time, daysBefore int) [
 	return out
 }
 
-// findUpcoming 返回接下来 days 天内（含今日）的生日。
+// findUpcoming 返回未来 days 天内的生日，窗口为 [明天, 今天+days]（不含今日）。
+// 当天生日归属上一周期：上一次提醒的窗口覆盖到今天。
 func (s *Scheduler) findUpcoming(userID uint, now time.Time, days int) []birthdayItem {
 	var bds []models.Birthday
 	if err := s.db.Where("user_id = ?", userID).Find(&bds).Error; err != nil {
 		return nil
 	}
 	today := startOfDay(now)
-	end := today.AddDate(0, 0, days-1)
+	start := today.AddDate(0, 0, 1)
+	end := today.AddDate(0, 0, days)
 	var out []birthdayItem
 	for _, b := range bds {
 		next := nextBirthdayDate(b, today)
-		if !next.Before(today) && !next.After(end) {
+		if !next.Before(start) && !next.After(end) {
 			out = append(out, birthdayItem{
 				BirthdayID: b.ID,
 				Name:       b.Name,
